@@ -5,10 +5,12 @@
 %global with_webrtc 1
 %endif
 
+%global _hardened_build 1
+
 Name:           pulseaudio
 Summary:        Improved Linux Sound Server
 Version:        %{pa_major}%{?pa_minor:.%{pa_minor}}
-Release:        11%{?dist}
+Release:        22%{?dist}
 License:        LGPLv2+
 URL:            http://www.freedesktop.org/wiki/Software/PulseAudio
 Source0:        http://freedesktop.org/software/pulseaudio/releases/pulseaudio-%{version}.tar.xz
@@ -22,6 +24,11 @@ Patch105: 0005-Initialize-monitor-s-busy-status-to-false-if-we-own-.patch
 Patch106: 0006-reserve-Move-get_name_owner-to-the-public-rd_device-.patch
 Patch107: 0007-reserve-Fix-leaking-NameLost-signals-after-release-a.patch
 Patch108: pulseaudio-multilib.patch
+Patch109: immediate-proximity-helper.patch
+Patch110: 0001-daemon-Remove-deprecated-Encoding-from-.desktop-file.patch
+Patch111: 0001-update-translations.-Related-1030374.patch
+Patch112: 0001-Add-korean-translation.patch
+Patch113: 0001-man-improve-man-page-and-help-for-cmdline-options.patch
 
 BuildRequires:  m4
 BuildRequires:  libtool-ltdl-devel
@@ -70,6 +77,7 @@ BuildRequires:  webrtc-audio-processing-devel
 
 # retired along with -libs-zeroconf, add Obsoletes here for lack of anything better
 Obsoletes:      padevchooser < 1.0
+Requires(pre):  shadow-utils
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 Requires:       systemd >= 184
 Requires:       rtkit
@@ -91,6 +99,7 @@ and start PulseAudio with EsounD protocol modules.
 %package module-lirc
 Summary:        LIRC support for the PulseAudio sound server
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 
 %description module-lirc
 LIRC volume control module for the PulseAudio sound server.
@@ -99,6 +108,7 @@ LIRC volume control module for the PulseAudio sound server.
 %package module-x11
 Summary:        X11 support for the PulseAudio sound server
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 Requires:       %{name}-utils
 
 %description module-x11
@@ -107,6 +117,7 @@ X11 bell and security modules for the PulseAudio sound server.
 %package module-zeroconf
 Summary:        Zeroconf support for the PulseAudio sound server
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 Requires:       %{name}-utils
 
 %description module-zeroconf
@@ -116,6 +127,7 @@ Zeroconf publishing module for the PulseAudio sound server.
 %package module-bluetooth
 Summary:        Bluetooth support for the PulseAudio sound server
 Requires:       %{name} = %{version}-%{release}
+Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 Requires:       bluez >= 4.34
 
 %description module-bluetooth
@@ -130,6 +142,7 @@ proximity again
 %package module-jack
 Summary:        JACK support for the PulseAudio sound server
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 
 %description module-jack
 JACK sink and source modules for the PulseAudio sound server.
@@ -138,6 +151,7 @@ JACK sink and source modules for the PulseAudio sound server.
 %package module-gconf
 Summary:        GConf support for the PulseAudio sound server
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 
 %description module-gconf
 GConf configuration backend for the PulseAudio sound server.
@@ -203,6 +217,11 @@ This package contains GDM integration hooks for the PulseAudio sound server.
 %patch106 -p1 -b .0006
 %patch107 -p1 -b .0007
 %patch108 -p1 -b .multilib
+%patch109 -p1 -b .immediate
+%patch110 -p1 -b .110
+%patch111 -p1 -b .111
+%patch112 -p1 -b .112
+%patch113 -p1 -b .113
 
 ## kill rpaths
 %if "%{_libdir}" != "/usr/lib"
@@ -223,6 +242,10 @@ sed -i -e 's|"/lib /usr/lib|"/%{_lib} %{_libdir}|' configure
   --disable-neon-opt \
 %endif
   --enable-systemd \
+%if 0%{?rhel}
+  --disable-lirc \
+  --disable-jack \
+%endif
 %if 0%{?with_webrtc}
   --enable-webrtc-aec
 %endif
@@ -256,10 +279,16 @@ sed -i -e 's/^load-module module-console-kit/#load-module module-console-kit/' $
 %find_lang %{name}
 
 %pre
-/usr/sbin/groupadd -f -r pulse || :
-/usr/bin/id pulse >/dev/null 2>&1 || \
-            /usr/sbin/useradd -r -c 'PulseAudio System Daemon' -s /sbin/nologin -d /var/run/pulse -g pulse pulse || :
-/usr/sbin/groupadd -f -r pulse-access || :
+getent group pulse-access >/dev/null || groupadd -r pulse-access
+getent group pulse-access >/dev/null || groupadd -r pulse-rt
+getent group pulse >/dev/null || groupadd -f -g 171 -r pulse
+if ! getent passwd pulse >/dev/null ; then
+    if ! getent passwd 171 >/dev/null ; then
+      useradd -r -u 171 -g pulse -d /var/run/pulse -s /sbin/nologin -c "PulseAudio System Daemon" pulse
+    else
+      useradd -r -g pulse -d /var/run/pulse -s /sbin/nologin -c "PulseAudio System Daemon" pulse
+    fi
+fi
 exit 0
 
 %post -p /sbin/ldconfig
@@ -284,7 +313,7 @@ exit 0
 %config(noreplace) %{_sysconfdir}/pulse/daemon.conf
 %config(noreplace) %{_sysconfdir}/pulse/default.pa
 %config(noreplace) %{_sysconfdir}/pulse/system.pa
-%config(noreplace) %{_sysconfdir}/dbus-1/system.d/pulseaudio-system.conf
+%{_sysconfdir}/dbus-1/system.d/pulseaudio-system.conf
 %{_bindir}/pulseaudio
 %{_libdir}/libpulsecore-%{pa_major}.so
 %dir %{_libdir}/pulse-%{pa_major}/
@@ -385,8 +414,8 @@ exit 0
 %endif
 
 %files module-x11
-%config %{_sysconfdir}/xdg/autostart/pulseaudio.desktop
-%config %{_sysconfdir}/xdg/autostart/pulseaudio-kde.desktop
+%{_sysconfdir}/xdg/autostart/pulseaudio.desktop
+%{_sysconfdir}/xdg/autostart/pulseaudio-kde.desktop
 %{_bindir}/start-pulseaudio-kde
 %{_bindir}/start-pulseaudio-x11
 %{_libdir}/pulse-%{pa_major}/modules/module-x11-bell.so
@@ -418,7 +447,7 @@ exit 0
 %{_libdir}/pulse-%{pa_major}/modules/module-bluetooth-policy.so
 %{_libdir}/pulse-%{pa_major}/modules/module-bluetooth-proximity.so
 %{_libdir}/pulse-%{pa_major}/modules/libbluetooth-util.so
-%{_libexecdir}/pulse/proximity-helper
+%attr (4755, root, root) %{_libexecdir}/pulse/proximity-helper
 %endif
 
 %files module-gconf
@@ -475,6 +504,51 @@ exit 0
 %attr(0600, gdm, gdm) %{_localstatedir}/lib/gdm/.pulse/default.pa
 
 %changelog
+* Thu Feb 06 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-22
+- Fix man page and cmdline help
+- Related #948585
+
+* Tue Feb 04 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-21
+- Add Korean Translation
+- Related #1030374
+
+* Mon Feb 03 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-20
+- Enable hardened build
+- Set SUID bit on proximity-helper
+- Related #884146
+
+* Fri Jan 31 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-19
+- Update translations
+- Related #1030374
+
+* Mon Jan 27 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-18
+- Remove deprecated Encoding from .desktop files
+- Related #884146
+
+* Mon Jan 27 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-17
+- Use the statically allocated UID and GID from /usr/share/doc/setup/uidgid (#1056656)
+- The pulse-rt group doesn't exist (#885020)
+- Related #884146
+
+* Mon Jan 27 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-16
+- Build SUID proximity-helper with full relro
+- don't mark .desktop and dbus configurations as %config
+- Related #884146
+
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 3.0-15
+- Mass rebuild 2014-01-24
+
+* Wed Jan 22 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-14
+- Add more Requires to avoid testing multiple versions
+- Related: #884146
+
+* Wed Jan 22 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-13
+- don't build jack and lirc on rhel
+- Related: #884146
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 3.0-12
+- Mass rebuild 2013-12-27
+
 * Mon Nov  4 2013 Matthias Clasen <mclasen@redhat.com> 3.0-11
 - Avoid multilib conflict in /usr/bin/padsp
 - Drop unused patch
