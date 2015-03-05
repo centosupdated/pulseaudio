@@ -1,0 +1,28 @@
+From 84bf0fd954489069c171137db24d5ccb43cb2e93 Mon Sep 17 00:00:00 2001
+From: Tanu Kaskinen <tanu.kaskinen@linux.intel.com>
+Date: Tue, 17 Jun 2014 14:04:43 +0300
+Subject: [PATCH 6/7] combine-sink: Fix the initial requested latency of new
+ outputs
+
+If the combine-sink is running with low latency, and a new output is
+added, the new output was not configured with low latency.
+---
+ src/modules/module-combine-sink.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/modules/module-combine-sink.c b/src/modules/module-combine-sink.c
+index 8a2e43b..0436e34 100644
+--- a/src/modules/module-combine-sink.c
++++ b/src/modules/module-combine-sink.c
+@@ -954,7 +954,7 @@ static int output_create_sink_input(struct output *o) {
+     o->sink_input->kill = sink_input_kill_cb;
+     o->sink_input->userdata = o;
+ 
+-    pa_sink_input_set_requested_latency(o->sink_input, BLOCK_USEC);
++    pa_sink_input_set_requested_latency(o->sink_input, pa_sink_get_requested_latency(u->sink));
+ 
+     return 0;
+ }
+-- 
+1.9.3
+

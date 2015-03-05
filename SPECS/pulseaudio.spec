@@ -10,7 +10,7 @@
 Name:           pulseaudio
 Summary:        Improved Linux Sound Server
 Version:        %{pa_major}%{?pa_minor:.%{pa_minor}}
-Release:        22%{?dist}
+Release:        30%{?dist}
 License:        LGPLv2+
 URL:            http://www.freedesktop.org/wiki/Software/PulseAudio
 Source0:        http://freedesktop.org/software/pulseaudio/releases/pulseaudio-%{version}.tar.xz
@@ -29,6 +29,20 @@ Patch110: 0001-daemon-Remove-deprecated-Encoding-from-.desktop-file.patch
 Patch111: 0001-update-translations.-Related-1030374.patch
 Patch112: 0001-Add-korean-translation.patch
 Patch113: 0001-man-improve-man-page-and-help-for-cmdline-options.patch
+Patch114: 0001-alsa-mixer-Add-path-for-Headset-Microphone.patch
+Patch115: 0002-alsa-mixer-Add-more-jack-detection-for-Headset-mic-p.patch
+Patch116: 0001-core-Add-an-internal-suspend-cause.patch
+Patch117: 0001-bluetooth-skip-audio-in-smaller-chunks.patch
+Patch118: 0002-combine-sink-rework-output-add-remove.patch
+Patch119: 0003-combine-sink-add-support-for-DYNAMIC_LATENCY.patch
+Patch120: 0004-combine-sink-Make-the-latency-range-calculation-easi.patch
+Patch121: 0005-combine-sink-Add-a-convenience-variable.patch
+Patch122: 0006-combine-sink-Fix-the-initial-requested-latency-of-ne.patch
+Patch123: 0007-combine-sink-Rearrange-block_usec-initialization.patch
+Patch124: 0001-core-Fix-resource-leak-in-core-util.patch
+Patch125: 0002-core-util-Call-fchown-only-when-necessary.patch
+Patch126: 0003-core-util-Remove-redundant-check-of-directory-permis.patch
+Patch127: 0001-tests-Fix-potential-out-of-bound-access-violation-in.patch
 
 BuildRequires:  m4
 BuildRequires:  libtool-ltdl-devel
@@ -222,6 +236,20 @@ This package contains GDM integration hooks for the PulseAudio sound server.
 %patch111 -p1 -b .111
 %patch112 -p1 -b .112
 %patch113 -p1 -b .113
+%patch114 -p1 -b .114
+%patch115 -p1 -b .115
+%patch116 -p1 -b .116
+%patch117 -p1 -b .117
+%patch118 -p1 -b .118
+%patch119 -p1 -b .119
+%patch120 -p1 -b .120
+%patch121 -p1 -b .121
+%patch122 -p1 -b .122
+%patch123 -p1 -b .123
+%patch124 -p1 -b .124
+%patch125 -p1 -b .125
+%patch126 -p1 -b .126
+%patch127 -p1 -b .127
 
 ## kill rpaths
 %if "%{_libdir}" != "/usr/lib"
@@ -504,6 +532,38 @@ exit 0
 %attr(0600, gdm, gdm) %{_localstatedir}/lib/gdm/.pulse/default.pa
 
 %changelog
+* Thu Nov 20 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-30
+- Fix unit-test buffer overrun
+- Resolves: rhbz#1166069
+
+* Mon Oct 20 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-29
+- Fix multilib patch
+- Resolves: rhbz#1154072
+
+* Tue Sep 02 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-28
+- core-util: Remove redundant check of directory permissions
+- core-util: Call fchown() only when necessary
+- core: Fix resource leak in core-util
+- Resolves: rhbz#1136330
+
+* Mon Aug 11 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-27
+- Add DYNAMIC latency for module-combine
+- Resolves: rhbz#1116346
+
+* Mon Aug 11 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-26
+- Skip audio in smaller chunks to avoid hitting memory limit
+- Resolves: #989552
+
+* Tue Aug 05 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-25
+- add patch to fix sample rate change when suspend-on-idle is
+  disabled.
+- Resolves: #1116319
+
+* Wed Jul 30 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-24
+- Add more jack detection for Headset mic path
+- Fix dist of new files
+- Related #982682
+
 * Thu Feb 06 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-22
 - Fix man page and cmdline help
 - Related #948585

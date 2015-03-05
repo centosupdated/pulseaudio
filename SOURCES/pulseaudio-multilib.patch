@@ -18,10 +18,10 @@ diff -up pulseaudio-3.0/src/utils/padsp.in.multlib pulseaudio-3.0/src/utils/pads
 +
  if [ x"$LD_PRELOAD" = x ] ; then
 -   LD_PRELOAD="@pkglibdir@/libpulsedsp.so"
-+   LD_PRELOAD="$LIBDIR/pulseaudio/libpulsedsp.so"
++   LD_PRELOAD="$LIB_DIR/pulseaudio/libpulsedsp.so"
  else
 -   LD_PRELOAD="$LD_PRELOAD @pkglibdir@/libpulsedsp.so"
-+   LD_PRELOAD="$LD_PRELOAD $LIBDIR/pulseaudio/libpulsedsp.so"
++   LD_PRELOAD="$LD_PRELOAD $LIB_DIR/pulseaudio/libpulsedsp.so"
  fi
  
  export LD_PRELOAD
