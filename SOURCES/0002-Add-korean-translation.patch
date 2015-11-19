@@ -1,16 +1,16 @@
-From da1caa18465311bafa7a01cd0f22b86734c71d75 Mon Sep 17 00:00:00 2001
+From 8731a246791187477d7820ed1397815742ba922f Mon Sep 17 00:00:00 2001
 From: Wim Taymans <wtaymans@redhat.com>
 Date: Tue, 4 Feb 2014 10:30:59 +0100
-Subject: [PATCH] Add korean translation
+Subject: [PATCH 2/2] Add korean translation
 
 ---
  po/LINGUAS |    1 +
- po/ko.po   | 3010 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 3011 insertions(+)
+ po/ko.po   | 3012 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 3013 insertions(+)
  create mode 100644 po/ko.po
 
 diff --git a/po/LINGUAS b/po/LINGUAS
-index 3e3d9de..acbea89 100644
+index 71c73a5..58e2bf8 100644
 --- a/po/LINGUAS
 +++ b/po/LINGUAS
 @@ -16,6 +16,7 @@ id
@@ -23,10 +23,10 @@ index 3e3d9de..acbea89 100644
  nl
 diff --git a/po/ko.po b/po/ko.po
 new file mode 100644
-index 0000000..e64743b
+index 0000000..9fd5940
 --- /dev/null
 +++ b/po/ko.po
-@@ -0,0 +1,3010 @@
+@@ -0,0 +1,3012 @@
 +# eukim <eukim@redhat.com>, 2013. #zanata
 +msgid ""
 +msgstr ""
@@ -417,13 +417,15 @@ index 0000000..e64743b
 +"shouldn't be doing that.\n"
 +"If you do it nonetheless then it's your own fault if things don't work as "
 +"expected.\n"
-+"Please read http://pulseaudio.org/wiki/WhatIsWrongWithSystemMode for an "
-+"explanation why system mode is usually a bad idea."
++"Please read http://www.freedesktop.org/wiki/Software/PulseAudio/"
++"Documentation/User/WhatIsWrongWithSystemWide/ for an explanation why system "
++"mode is usually a bad idea."
 +msgstr ""
 +"PA가 시스템 모드로 동작하고 있습니다. 하지만 이것은 권장되지 않습니다.\n"
 +"만약 의도대로 정상동작하지 않더라도 그것은 당신의 잘못입니다.\n"
-+"시스템 모드가 좋지 않은 이유에 대해서는 다음 문서를 확인하시기 바랍니다. http://pulseaudio.org/wiki/"
-+"WhatIsWrongWithSystemMode "
++"시스템 모드가 좋지 않은 이유에 대해서는 다음 문서를 확인하시기 바랍니다. "
++"http://www.freedesktop.org/wiki/Software/PulseAudio/Documentation/User/"
++"WhatIsWrongWithSystemWide/ "
 +
 +#: ../src/daemon/main.c:981
 +msgid "pa_pid_file_create() failed."
@@ -3038,5 +3040,5 @@ index 0000000..e64743b
 +msgid "On"
 +msgstr "활성"
 -- 
-1.8.5.3
+2.1.0
 

@@ -1,4 +1,4 @@
-%global pa_major   3.0
+%global pa_major   6.0
 #global pa_minor   0
 
 %ifarch %{ix86} x86_64 %{arm}
@@ -10,40 +10,25 @@
 Name:           pulseaudio
 Summary:        Improved Linux Sound Server
 Version:        %{pa_major}%{?pa_minor:.%{pa_minor}}
-Release:        30%{?dist}
+Release:        7%{?snap:.%{snap}git%{shortcommit}}%{?dist}
 License:        LGPLv2+
 URL:            http://www.freedesktop.org/wiki/Software/PulseAudio
 Source0:        http://freedesktop.org/software/pulseaudio/releases/pulseaudio-%{version}.tar.xz
-Source1:        default.pa-for-gdm
+Source1:        http://freedesktop.org/software/pulseaudio/releases/pulseaudio-%{version}.tar.xz.md5
+Source2:        http://freedesktop.org/software/pulseaudio/releases/pulseaudio-%{version}.tar.xz.sha1
+
+Source5:        default.pa-for-gdm
 
 ## upstream patches
-Patch101: 0001-alsa-mixer-Fix-the-analog-output-speaker-always-path.patch
-Patch102: 0002-man-Update-log-target-documentation.patch
-Patch104: 0004-Call-change_cb-only-when-there-s-an-actual-change.patch
-Patch105: 0005-Initialize-monitor-s-busy-status-to-false-if-we-own-.patch
-Patch106: 0006-reserve-Move-get_name_owner-to-the-public-rd_device-.patch
-Patch107: 0007-reserve-Fix-leaking-NameLost-signals-after-release-a.patch
-Patch108: pulseaudio-multilib.patch
-Patch109: immediate-proximity-helper.patch
-Patch110: 0001-daemon-Remove-deprecated-Encoding-from-.desktop-file.patch
-Patch111: 0001-update-translations.-Related-1030374.patch
-Patch112: 0001-Add-korean-translation.patch
-Patch113: 0001-man-improve-man-page-and-help-for-cmdline-options.patch
-Patch114: 0001-alsa-mixer-Add-path-for-Headset-Microphone.patch
-Patch115: 0002-alsa-mixer-Add-more-jack-detection-for-Headset-mic-p.patch
-Patch116: 0001-core-Add-an-internal-suspend-cause.patch
-Patch117: 0001-bluetooth-skip-audio-in-smaller-chunks.patch
-Patch118: 0002-combine-sink-rework-output-add-remove.patch
-Patch119: 0003-combine-sink-add-support-for-DYNAMIC_LATENCY.patch
-Patch120: 0004-combine-sink-Make-the-latency-range-calculation-easi.patch
-Patch121: 0005-combine-sink-Add-a-convenience-variable.patch
-Patch122: 0006-combine-sink-Fix-the-initial-requested-latency-of-ne.patch
-Patch123: 0007-combine-sink-Rearrange-block_usec-initialization.patch
-Patch124: 0001-core-Fix-resource-leak-in-core-util.patch
-Patch125: 0002-core-util-Call-fchown-only-when-necessary.patch
-Patch126: 0003-core-util-Remove-redundant-check-of-directory-permis.patch
-Patch127: 0001-tests-Fix-potential-out-of-bound-access-violation-in.patch
 
+## upstreamable patches
+Patch101: 0001-Avoid-multilib-conflict-in-usr-bin-padsp.patch
+Patch102: 0002-Add-korean-translation.patch
+Patch103: pulseaudio-autostart.patch
+
+BuildRequires:  automake libtool
+BuildRequires:  pkgconfig(bash-completion)
+%global bash_completionsdir %(pkg-config --variable=completionsdir bash-completion 2>/dev/null || echo '/etc/bash_completion.d')
 BuildRequires:  m4
 BuildRequires:  libtool-ltdl-devel
 BuildRequires:  intltool
@@ -58,13 +43,14 @@ BuildRequires:  glib2-devel
 BuildRequires:  gtk2-devel
 BuildRequires:  GConf2-devel
 BuildRequires:  avahi-devel
-%if 0%{?rhel} == 0
-BuildRequires:  lirc-devel
-BuildRequires:  jack-audio-connection-kit-devel
+%if 0%{?fedora}
+%global enable_lirc 1
+%global enable_jack 1
 %endif
 BuildRequires:  libatomic_ops-static, libatomic_ops-devel
 %ifnarch s390 s390x
-BuildRequires:  bluez-libs-devel
+%global bluez5 1
+BuildRequires:  pkgconfig(bluez) >= 5.0
 BuildRequires:  sbc-devel
 %endif
 BuildRequires:  libXt-devel
@@ -79,12 +65,12 @@ BuildRequires:  openssl-devel
 BuildRequires:  orc-devel
 BuildRequires:  libtdb-devel
 BuildRequires:  speex-devel >= 1.2
-BuildRequires:  systemd-devel
 BuildRequires:  libasyncns-devel
 BuildRequires:  systemd-devel >= 184
 BuildRequires:  json-c-devel
 BuildRequires:  dbus-devel
 BuildRequires:  libcap-devel
+BuildRequires:  pkgconfig(fftw3f)
 %if 0%{?with_webrtc}
 BuildRequires:  webrtc-audio-processing-devel
 %endif
@@ -95,12 +81,20 @@ Requires(pre):  shadow-utils
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 Requires:       systemd >= 184
 Requires:       rtkit
-Requires:       kernel >= 2.6.30
 
 %description
 PulseAudio is a sound server for Linux and other Unix like operating
 systems. It is intended to be an improved drop-in replacement for the
 Enlightened Sound Daemon (ESOUND).
+
+%package qpaeq
+Summary:	Pulseaudio equalizer interface
+Requires: 	%{name}%{?_isa} = %{version}-%{release}
+Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
+Requires:	PyQt4
+Requires:	dbus-python
+%description qpaeq
+qpaeq is a equalizer interface for pulseaudio's equalizer sinks.
 
 %package esound-compat
 Summary:        PulseAudio EsounD daemon compatibility script
@@ -109,9 +103,10 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 A compatibility script that allows applications to call /usr/bin/esd
 and start PulseAudio with EsounD protocol modules.
 
-%if 0%{?rhel} == 0
+%if 0%{?enable_lirc}
 %package module-lirc
 Summary:        LIRC support for the PulseAudio sound server
+BuildRequires:  lirc-devel
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 
@@ -140,21 +135,18 @@ Zeroconf publishing module for the PulseAudio sound server.
 %ifnarch s390 s390x
 %package module-bluetooth
 Summary:        Bluetooth support for the PulseAudio sound server
-Requires:       %{name} = %{version}-%{release}
+Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
-Requires:       bluez >= 4.34
+Requires:       bluez%{?bluez5: >= 5.0}
 
 %description module-bluetooth
 Contains Bluetooth audio (A2DP/HSP/HFP) support for the PulseAudio sound server.
-
-Also contains a module that can be used to automatically turn down the volume if
-a bluetooth mobile phone leaves the proximity or turn it up again if it enters the
-proximity again
 %endif
 
-%if 0%{?rhel} == 0
+%if 0%{?enable_jack}
 %package module-jack
 Summary:        JACK support for the PulseAudio sound server
+BuildRequires:  jack-audio-connection-kit-devel
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 
@@ -193,10 +185,6 @@ Summary:        Headers and libraries for PulseAudio client development
 License:        LGPLv2+
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 Requires:       %{name}-libs-glib2%{?_isa} = %{version}-%{release}
-%if 0%{?rhel} == 0
-Requires:       vala
-%endif
-
 %description libs-devel
 Headers and libraries for developing applications that can communicate with
 a PulseAudio sound server.
@@ -221,94 +209,96 @@ Requires(pre):  gdm
 %description gdm-hooks
 This package contains GDM integration hooks for the PulseAudio sound server.
 
+
 %prep
-%setup -q -T -b0
+%setup -q -T -b0 -n %{name}-%{version}%{?gitrel:-%{gitrel}-g%{shortcommit}}
 
-%patch101 -p1 -b .0001
-%patch102 -p1 -b .0002
-%patch104 -p1 -b .0004
-%patch105 -p1 -b .0005
-%patch106 -p1 -b .0006
-%patch107 -p1 -b .0007
-%patch108 -p1 -b .multilib
-%patch109 -p1 -b .immediate
-%patch110 -p1 -b .110
-%patch111 -p1 -b .111
-%patch112 -p1 -b .112
-%patch113 -p1 -b .113
-%patch114 -p1 -b .114
-%patch115 -p1 -b .115
-%patch116 -p1 -b .116
-%patch117 -p1 -b .117
-%patch118 -p1 -b .118
-%patch119 -p1 -b .119
-%patch120 -p1 -b .120
-%patch121 -p1 -b .121
-%patch122 -p1 -b .122
-%patch123 -p1 -b .123
-%patch124 -p1 -b .124
-%patch125 -p1 -b .125
-%patch126 -p1 -b .126
-%patch127 -p1 -b .127
+%patch101 -p1 -b .101
+%patch102 -p1 -b .102
+%patch103 -p1 -b .103
 
+sed -i.no_consolekit -e \
+  's/^load-module module-console-kit/#load-module module-console-kit/' \
+  src/daemon/default.pa.in
+
+%if 0%{?gitrel:1}
+# fixup PACKAGE_VERSION that leaks into pkgconfig files and friends
+sed -i.PACKAGE_VERSION -e "s|^PACKAGE_VERSION=.*|PACKAGE_VERSION=\'%{version}\'|" configure
+%else
 ## kill rpaths
 %if "%{_libdir}" != "/usr/lib"
 sed -i -e 's|"/lib /usr/lib|"/%{_lib} %{_libdir}|' configure
 %endif
+%endif
+
 
 %build
-
 %configure \
+  --disable-silent-rules \
   --disable-static \
   --disable-rpath \
   --with-system-user=pulse \
   --with-system-group=pulse \
   --with-access-group=pulse-access \
   --disable-oss-output \
-  --without-fftw \
+  %{?enable_jack:--enable-jack}%{!?enable_jack:--disable-jack} \
+  %{?enable_lirc:--enable-lirc}%{!?enable_lirc:--disable-lirc} \
+  %{?bluez4:--enable-bluez4}%{!?bluez4:--disable-bluez4} \
+  %{?bluez5:--enable-bluez5}%{!?bluez5:--disable-bluez5} \
+  --disable-bluez5-ofono-headset \
 %ifarch %{arm}
   --disable-neon-opt \
 %endif
-  --enable-systemd \
-%if 0%{?rhel}
-  --disable-lirc \
-  --disable-jack \
-%endif
+  --disable-systemd-daemon \
 %if 0%{?with_webrtc}
-  --enable-webrtc-aec
+  --enable-webrtc-aec \
 %endif
+  --disable-tests
 
 # we really should preopen here --preopen-mods=module-udev-detect.la, --force-preopen
-
 make %{?_smp_mflags} V=1
 make doxygen
+
 
 %install
 make install DESTDIR=$RPM_BUILD_ROOT
 
 # upstream should use udev.pc
 mkdir -p $RPM_BUILD_ROOT%{_prefix}/lib/udev/rules.d
-mv -f $RPM_BUILD_ROOT/lib/udev/rules.d/90-pulseaudio.rules $RPM_BUILD_ROOT%{_prefix}/lib/udev/rules.d
+mv -fv $RPM_BUILD_ROOT/lib/udev/rules.d/90-pulseaudio.rules $RPM_BUILD_ROOT%{_prefix}/lib/udev/rules.d
 
-rm -fv $RPM_BUILD_ROOT%{_libdir}/*.la $RPM_BUILD_ROOT%{_libdir}/pulse-%{pa_major}/modules/*.la
-rm -fv $RPM_BUILD_ROOT%{_libdir}/pulse-%{pa_major}/modules/module-detect.so
-# preserve time stamps, for multilib's sake
-touch -r src/daemon/daemon.conf.in $RPM_BUILD_ROOT%{_sysconfdir}/pulse/daemon.conf
-touch -r src/daemon/default.pa.in $RPM_BUILD_ROOT%{_sysconfdir}/pulse/default.pa
-touch -r man/pulseaudio.1.xml.in $RPM_BUILD_ROOT%{_mandir}/man1/pulseaudio.1
-touch -r man/default.pa.5.xml.in $RPM_BUILD_ROOT%{_mandir}/man5/default.pa.5
-touch -r man/pulse-client.conf.5.xml.in $RPM_BUILD_ROOT%{_mandir}/man5/pulse-client.conf.5
-touch -r man/pulse-daemon.conf.5.xml.in $RPM_BUILD_ROOT%{_mandir}/man5/pulse-daemon.conf.5
 mkdir -p $RPM_BUILD_ROOT%{_localstatedir}/lib/pulse
-install -p -m644 -D %{SOURCE1} $RPM_BUILD_ROOT%{_localstatedir}/lib/gdm/.pulse/default.pa
+install -p -m644 -D %{SOURCE5} $RPM_BUILD_ROOT%{_localstatedir}/lib/gdm/.pulse/default.pa
 
-sed -i -e 's/^load-module module-console-kit/#load-module module-console-kit/' $RPM_BUILD_ROOT/etc/pulse/default.pa
+# bash completions
+%if "%{bash_completionsdir}" != "/etc/bash_completion.d"
+mkdir -p $RPM_BUILD_ROOT%{bash_completionsdir}
+mv $RPM_BUILD_ROOT/etc/bash_completion.d/* \
+   $RPM_BUILD_ROOT%{bash_completionsdir}/
+%endif
+
+## unpackaged files
+# extraneous libtool crud
+rm -fv $RPM_BUILD_ROOT%{_libdir}/*.la $RPM_BUILD_ROOT%{_libdir}/pulse-%{pa_major}/modules/*.la
+# PA_MODULE_DEPRECATED("Please use module-udev-detect instead of module-detect!");
+rm -fv $RPM_BUILD_ROOT%{_libdir}/pulse-%{pa_major}/modules/module-detect.so
 
 %find_lang %{name}
 
+
+%check
+# don't fail build due failing tests on big endian arches (rhbz#1067470)
+make check \
+%ifarch ppc %{power64} s390 s390x
+  || :
+%else
+  %{nil}
+%endif
+
+
 %pre
 getent group pulse-access >/dev/null || groupadd -r pulse-access
-getent group pulse-access >/dev/null || groupadd -r pulse-rt
+getent group pulse-rt >/dev/null || groupadd -r pulse-rt
 getent group pulse >/dev/null || groupadd -f -g 171 -r pulse
 if ! getent passwd pulse >/dev/null ; then
     if ! getent passwd 171 >/dev/null ; then
@@ -329,19 +319,17 @@ exit 0
  %{_sysconfdir}/pulse/default.pa
 ) ||:
 
-%post libs -p /sbin/ldconfig
-%postun libs -p /sbin/ldconfig
-
-%post libs-glib2 -p /sbin/ldconfig
-%postun libs-glib2 -p /sbin/ldconfig
-
 %files
 %doc README LICENSE GPL LGPL
-%dir %{_sysconfdir}/pulse/
+## already owned by -libs, see also https://bugzilla.redhat.com/show_bug.cgi?id=909690
+#dir %{_sysconfdir}/pulse/
 %config(noreplace) %{_sysconfdir}/pulse/daemon.conf
 %config(noreplace) %{_sysconfdir}/pulse/default.pa
 %config(noreplace) %{_sysconfdir}/pulse/system.pa
 %{_sysconfdir}/dbus-1/system.d/pulseaudio-system.conf
+%{bash_completionsdir}/*
+#{_prefix}/lib/systemd/user/pulseaudio.service
+#{_prefix}/lib/systemd/user/pulseaudio.socket
 %{_bindir}/pulseaudio
 %{_libdir}/libpulsecore-%{pa_major}.so
 %dir %{_libdir}/pulse-%{pa_major}/
@@ -388,7 +376,9 @@ exit 0
 %{_libdir}/pulse-%{pa_major}/modules/module-null-source.so
 %{_libdir}/pulse-%{pa_major}/modules/module-pipe-sink.so
 %{_libdir}/pulse-%{pa_major}/modules/module-pipe-source.so
+%{_libdir}/pulse-%{pa_major}/modules/module-remap-source.so
 %{_libdir}/pulse-%{pa_major}/modules/module-rescue-streams.so
+%{_libdir}/pulse-%{pa_major}/modules/module-role-ducking.so
 %{_libdir}/pulse-%{pa_major}/modules/module-rtp-recv.so
 %{_libdir}/pulse-%{pa_major}/modules/module-rtp-send.so
 %{_libdir}/pulse-%{pa_major}/modules/module-simple-protocol-tcp.so
@@ -396,7 +386,9 @@ exit 0
 %{_libdir}/pulse-%{pa_major}/modules/module-sine.so
 %{_libdir}/pulse-%{pa_major}/modules/module-switch-on-port-available.so
 %{_libdir}/pulse-%{pa_major}/modules/module-systemd-login.so
+%{_libdir}/pulse-%{pa_major}/modules/module-tunnel-sink-new.so
 %{_libdir}/pulse-%{pa_major}/modules/module-tunnel-sink.so
+%{_libdir}/pulse-%{pa_major}/modules/module-tunnel-source-new.so
 %{_libdir}/pulse-%{pa_major}/modules/module-tunnel-source.so
 %{_libdir}/pulse-%{pa_major}/modules/module-volume-restore.so
 %{_libdir}/pulse-%{pa_major}/modules/module-suspend-on-idle.so
@@ -431,26 +423,31 @@ exit 0
 %{_prefix}/lib/udev/rules.d/90-pulseaudio.rules
 %dir %{_libexecdir}/pulse
 %attr(0700, pulse, pulse) %dir %{_localstatedir}/lib/pulse
+%dir %{_datadir}/zsh/
+%dir %{_datadir}/zsh/site-functions/
+%{_datadir}/zsh/site-functions/_pulseaudio
+
+%files qpaeq
+%{_bindir}/qpaeq
+%{_libdir}/pulse-%{pa_major}/modules/module-equalizer-sink.so
 
 %files esound-compat
 %{_bindir}/esdcompat
 %{_mandir}/man1/esdcompat.1.gz
 
-%if 0%{?rhel} == 0
+%if 0%{?enable_lirc}
 %files module-lirc
 %{_libdir}/pulse-%{pa_major}/modules/module-lirc.so
 %endif
 
 %files module-x11
 %{_sysconfdir}/xdg/autostart/pulseaudio.desktop
-%{_sysconfdir}/xdg/autostart/pulseaudio-kde.desktop
-%{_bindir}/start-pulseaudio-kde
+#{_bindir}/start-pulseaudio-kde
 %{_bindir}/start-pulseaudio-x11
 %{_libdir}/pulse-%{pa_major}/modules/module-x11-bell.so
 %{_libdir}/pulse-%{pa_major}/modules/module-x11-publish.so
 %{_libdir}/pulse-%{pa_major}/modules/module-x11-xsmp.so
 %{_libdir}/pulse-%{pa_major}/modules/module-x11-cork-request.so
-%{_mandir}/man1/start-pulseaudio-kde.1.gz
 %{_mandir}/man1/start-pulseaudio-x11.1.gz
 
 %files module-zeroconf
@@ -461,39 +458,44 @@ exit 0
 %{_libdir}/pulse-%{pa_major}/modules/module-raop-discover.so
 %{_libdir}/pulse-%{pa_major}/modules/module-raop-sink.so
 
-%if 0%{?rhel} == 0
+%if 0%{?enable_jack}
 %files module-jack
 %{_libdir}/pulse-%{pa_major}/modules/module-jackdbus-detect.so
 %{_libdir}/pulse-%{pa_major}/modules/module-jack-sink.so
 %{_libdir}/pulse-%{pa_major}/modules/module-jack-source.so
 %endif
 
-%ifnarch s390 s390x
+%if 0%{?bluez4} || 0%{?bluez5}
 %files module-bluetooth
-%{_libdir}/pulse-%{pa_major}/modules/module-bluetooth-device.so
+%{_libdir}/pulse-%{pa_major}/modules/libbluez*-util.so
+%{_libdir}/pulse-%{pa_major}/modules/module-bluez*-device.so
+%{_libdir}/pulse-%{pa_major}/modules/module-bluez*-discover.so
 %{_libdir}/pulse-%{pa_major}/modules/module-bluetooth-discover.so
 %{_libdir}/pulse-%{pa_major}/modules/module-bluetooth-policy.so
-%{_libdir}/pulse-%{pa_major}/modules/module-bluetooth-proximity.so
-%{_libdir}/pulse-%{pa_major}/modules/libbluetooth-util.so
-%attr (4755, root, root) %{_libexecdir}/pulse/proximity-helper
 %endif
 
 %files module-gconf
 %{_libdir}/pulse-%{pa_major}/modules/module-gconf.so
 %{_libexecdir}/pulse/gconf-helper
 
+%post libs -p /sbin/ldconfig
+%postun libs -p /sbin/ldconfig
+
 %files libs -f %{name}.lang
 %doc README LICENSE GPL LGPL
 %dir %{_sysconfdir}/pulse/
 %config(noreplace) %{_sysconfdir}/pulse/client.conf
-%{_libdir}/libpulse.so.*
-%{_libdir}/libpulse-simple.so.*
+%{_libdir}/libpulse.so.0*
+%{_libdir}/libpulse-simple.so.0*
 %dir %{_libdir}/pulseaudio/
 %{_libdir}/pulseaudio/libpulsecommon-%{pa_major}.*
 %{_libdir}/pulseaudio/libpulsedsp.*
 
+%post libs-glib2 -p /sbin/ldconfig
+%postun libs-glib2 -p /sbin/ldconfig
+
 %files libs-glib2
-%{_libdir}/libpulse-mainloop-glib.so.*
+%{_libdir}/libpulse-mainloop-glib.so.0*
 
 %files libs-devel
 %doc doxygen/html
@@ -502,10 +504,16 @@ exit 0
 %{_libdir}/libpulse-mainloop-glib.so
 %{_libdir}/libpulse-simple.so
 %{_libdir}/pkgconfig/libpulse*.pc
+%dir %{_datadir}/vala
+%dir %{_datadir}/vala/vapi
 %{_datadir}/vala/vapi/libpulse.vapi
 %{_datadir}/vala/vapi/libpulse.deps
 %{_datadir}/vala/vapi/libpulse-mainloop-glib.vapi
 %{_datadir}/vala/vapi/libpulse-mainloop-glib.deps
+%{_datadir}/vala/vapi/libpulse-simple.deps
+%{_datadir}/vala/vapi/libpulse-simple.vapi
+
+%dir %{_libdir}/cmake
 %{_libdir}/cmake/PulseAudio/
 
 %files utils
@@ -532,93 +540,34 @@ exit 0
 %attr(0600, gdm, gdm) %{_localstatedir}/lib/gdm/.pulse/default.pa
 
 %changelog
-* Thu Nov 20 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-30
-- Fix unit-test buffer overrun
-- Resolves: rhbz#1166069
+* Mon Jun 22 2015 Rex Dieter <rdieter@fedoraproject.org> - 6.0-7
+- better autostart.patch, handle case were autospawn is disabled
+  (or otherwise doesn't work, like for root user)
+- Resolves: #1269104
 
-* Mon Oct 20 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-29
-- Fix multilib patch
-- Resolves: rhbz#1154072
+* Fri May 8 2015 Wim Taymans <wtaymans@redhat.com> - 6.0-6
+- build against bluez5
+- disable ofono backend
+- Resolves: #1174548
 
-* Tue Sep 02 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-28
-- core-util: Remove redundant check of directory permissions
-- core-util: Call fchown() only when necessary
-- core: Fix resource leak in core-util
-- Resolves: rhbz#1136330
+* Fri May 8 2015 Wim Taymans <wtaymans@redhat.com> - 6.0-5
+- Add more Requires to avoid testing multiple versions for qpaeq
+- Resolves: #1174548
 
-* Mon Aug 11 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-27
-- Add DYNAMIC latency for module-combine
-- Resolves: rhbz#1116346
-
-* Mon Aug 11 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-26
-- Skip audio in smaller chunks to avoid hitting memory limit
-- Resolves: #989552
-
-* Tue Aug 05 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-25
-- add patch to fix sample rate change when suspend-on-idle is
-  disabled.
-- Resolves: #1116319
-
-* Wed Jul 30 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-24
-- Add more jack detection for Headset mic path
-- Fix dist of new files
-- Related #982682
-
-* Thu Feb 06 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-22
-- Fix man page and cmdline help
-- Related #948585
-
-* Tue Feb 04 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-21
-- Add Korean Translation
-- Related #1030374
-
-* Mon Feb 03 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-20
-- Enable hardened build
-- Set SUID bit on proximity-helper
-- Related #884146
-
-* Fri Jan 31 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-19
-- Update translations
-- Related #1030374
-
-* Mon Jan 27 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-18
-- Remove deprecated Encoding from .desktop files
-- Related #884146
-
-* Mon Jan 27 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-17
-- Use the statically allocated UID and GID from /usr/share/doc/setup/uidgid (#1056656)
-- The pulse-rt group doesn't exist (#885020)
-- Related #884146
-
-* Mon Jan 27 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-16
-- Build SUID proximity-helper with full relro
-- don't mark .desktop and dbus configurations as %config
-- Related #884146
-
-* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 3.0-15
-- Mass rebuild 2014-01-24
-
-* Wed Jan 22 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-14
+* Wed May 6 2015 Wim Taymans <wtaymans@redhat.com> - 6.0-4
 - Add more Requires to avoid testing multiple versions
-- Related: #884146
+- enable hardened build
+- Fix missing %endif
+- Resolves: #1174548
 
-* Wed Jan 22 2014 Wim Taymans <wtaymans@redhat.com> - 3.0-13
-- don't build jack and lirc on rhel
-- Related: #884146
-
-* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 3.0-12
-- Mass rebuild 2013-12-27
-
-* Mon Nov  4 2013 Matthias Clasen <mclasen@redhat.com> 3.0-11
+* Thu Mar 26 2015 Wim Taymans <wtaymans@redhat.com> 6.0-3
 - Avoid multilib conflict in /usr/bin/padsp
-- Drop unused patch
-- Related: #884146
+- Add korean translation
+- Resolves: #1174548
 
-* Thu May 30 2013 Rex Dieter <rdieter@fedoraproject.org> 3.0-10
-- avoid needless (re)autoconf
-
-* Thu May 30 2013 Rex Dieter <rdieter@fedoraproject.org> 3.0-9
-- [RFE] Build with libcap (#969232)
+* Thu Mar 19 2015 Richard Hughes <rhughes@redhat.com> 6.0-2
+- pulseaudio-6.0 (#1192384)
+- Resolves: #1174548
 
 * Fri May 03 2013 Rex Dieter <rdieter@fedoraproject.org> 3.0-8
 - RFE: Restore the pipe-sink and pipe-source modules (#958949)
