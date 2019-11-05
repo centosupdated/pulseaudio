@@ -39,7 +39,7 @@
 Name:           pulseaudio
 Summary:        Improved Linux Sound Server
 Version:        %{pa_major}%{?pa_minor:.%{pa_minor}}
-Release:        22%{?snap:.%{snap}git%{shortcommit}}%{?dist}
+Release:        23%{?snap:.%{snap}git%{shortcommit}}%{?dist}
 License:        LGPLv2+
 URL:            http://www.freedesktop.org/wiki/Software/PulseAudio
 %if 0%{?gitrel}
@@ -77,6 +77,10 @@ Patch205: pulseaudio-11.1-glibc_memfd.patch
 
 # disable autospawn
 Patch206: pulseaudio-11.1-autospawn_disable.patch
+
+Patch207: 0001-X11-Add-xauthority-parameter.patch
+Patch208: 0002-alsa-Use-correct-header-path.patch
+Patch209: 0003-alsa-Fix-inclusion-of-use-case.h.patch
 
 ## upstream patches
 Patch4: 0004-alsa-mixer-Add-support-for-usb-audio-in-the-Dell-doc.patch
@@ -342,6 +346,11 @@ This package contains GDM integration hooks for the PulseAudio sound server.
 %if 0%{?systemd_activation}
 %patch206 -p1 -b .autospawn_disable
 %endif
+
+%patch207 -p1
+%patch208 -p1
+%patch209 -p1
+
 
 sed -i.no_consolekit -e \
   's/^load-module module-console-kit/#load-module module-console-kit/' \
@@ -723,6 +732,11 @@ exit 0
 
 
 %changelog
+* Thu Sep 12 2019 Wim Taymans <wtaymans@redhat.com> - 11.1-23
+- Add xauthority parameter to X11 modules
+- Fix compilation against newer alsa-lib
+- Resolves: rhbz#1723065
+
 * Tue Sep 04 2018 Wim Taymans <wtaymans@redhat.com> - 11.1-22
 - Use python3 version of qt5
 - Resolves: rhbz#1591134
