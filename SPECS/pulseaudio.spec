@@ -1,5 +1,5 @@
-%global pa_major   11.1
-#global pa_minor   0
+%global pa_major   13.99
+%global pa_minor   1
 
 #global snap       20141103
 #global gitrel     327
@@ -16,19 +16,6 @@
 
 ## support systemd activation
 %global systemd 1
-## enable systemd activation by default (instead of autospawn)
-%if 0%{?fedora} || 0%{?rhel} > 7
-%global systemd_activation 1
-## TODO: ship preset to explicitly disable .service, enable .socket
-%else
-# gdm-hooks moved to gdm packaging f28+
-%global gdm_hooks 1
-%endif
-
-## tcp_wrapper support
-%if 0%{?fedora} < 28 && 0%{?rhel} <= 7
-%global tcpwrap 1
-%endif
 
 ## comment to disable tests
 %global tests 1
@@ -39,7 +26,7 @@
 Name:           pulseaudio
 Summary:        Improved Linux Sound Server
 Version:        %{pa_major}%{?pa_minor:.%{pa_minor}}
-Release:        23%{?snap:.%{snap}git%{shortcommit}}%{?dist}
+Release:        1%{?snap:.%{snap}git%{shortcommit}}%{?dist}
 License:        LGPLv2+
 URL:            http://www.freedesktop.org/wiki/Software/PulseAudio
 %if 0%{?gitrel}
@@ -48,8 +35,7 @@ URL:            http://www.freedesktop.org/wiki/Software/PulseAudio
 Source0:        pulseaudio-%{version}-%{gitrel}-g%{shortcommit}.tar.xz
 %else
 Source0:        http://freedesktop.org/software/pulseaudio/releases/pulseaudio-%{version}.tar.xz
-Source1:        http://freedesktop.org/software/pulseaudio/releases/pulseaudio-%{version}.tar.xz.md5
-Source2:        http://freedesktop.org/software/pulseaudio/releases/pulseaudio-%{version}.tar.xz.sha1
+Source1:        http://freedesktop.org/software/pulseaudio/releases/pulseaudio-%{version}.tar.xz.sha256
 %endif
 
 Source5:        default.pa-for-gdm
@@ -60,57 +46,10 @@ Source5:        default.pa-for-gdm
 # valid even when using systemd socket activation too
 Patch201: pulseaudio-autostart.patch
 
-# disable flat-volumes by default
-# https://bugzilla.redhat.com/show_bug.cgi?id=1265267
-Patch202: pulseaudio-9.0-disable_flat_volumes.patch
-
-# bz#1067470,  only start threads on activ CPUs
-# see also https://bugs.freedesktop.org/show_bug.cgi?id=96638
-Patch203: pulseaudio-8.99.2-getaffinity.patch
-
-# upstreamed exit_idle_time solution, set to 0 in managed environments
-Patch204: pulseaudio-11.1-exit_idle_time-2.patch
-
-# workaround rawhide build failures, avoid dup'd memfd_create declaration
-# https://bugs.freedesktop.org/show_bug.cgi?id=104733
-Patch205: pulseaudio-11.1-glibc_memfd.patch
-
 # disable autospawn
 Patch206: pulseaudio-11.1-autospawn_disable.patch
 
-Patch207: 0001-X11-Add-xauthority-parameter.patch
-Patch208: 0002-alsa-Use-correct-header-path.patch
-Patch209: 0003-alsa-Fix-inclusion-of-use-case.h.patch
-
 ## upstream patches
-Patch4: 0004-alsa-mixer-Add-support-for-usb-audio-in-the-Dell-doc.patch
-Patch9: 0009-alsa-mixer-set-PCM-Capture-Source-for-iec958-input.patch
-Patch10: 0010-build-sys-add-iec958-stereo-input.conf-to-dist_alsap.patch
-Patch15: 0015-alsa-mixer-round-not-truncate-in-to_alsa_dB.patch
-Patch16: 0016-alsa-mixer-add-support-for-Steelseries-Arctis-7-head.patch
-Patch18: 0018-build-sys-add-the-Arctis-configuration.patch
-Patch33: 0033-qpaeq-change-license-from-AGPL-to-LGPL-v2.1.patch
-Patch35: 0035-alsa-mixer-Prioritize-hdmi-mappings-over-iec958-mapp.patch
-Patch74: 0074-build-sys-add-the-Dell-dock-TB16-configuration.patch
-Patch84: 0084-sink-source-Don-t-finish-move-if-unlink-happens-afte.patch
-Patch85: 0085-client-conf-Add-a-default-value-for-disable-memfd.patch
-Patch90: 0090-qpaeq-port-to-PyQt5.patch
-Patch93: 0093-alsa-fix-infinite-loop-with-Intel-HDMI-LPE.patch
-Patch96: 0106-memfd-wrappers-only-define-memfd_create-if-not-alrea.patch
-Patch97: pulseaudio-python3.patch
-
-## upstreamable patches
-# patchset from https://bugs.freedesktop.org/show_bug.cgi?id=100488
-Patch100: Fix-Intel-HDMI-LPE-problems.patch
-# patchset from https://bugs.freedesktop.org/show_bug.cgi?id=93898
-Patch101: v5-1-4-bluetooth-use-consistent-profile-names.patch
-Patch102: v5-2-4-bluetooth-separate-HSP-and-HFP.patch
-Patch103: v5-3-4-bluetooth-add-correct-HFP-rfcomm-negotiation.patch
-Patch104: v5-4-4-bluetooth-make-native-the-default-backend.patch
-# patchset from https://bugs.freedesktop.org/show_bug.cgi?id=100488 fixing pa
-# crashing on Bay/Cherry Trail unless realtime-scheduling=no is set
-Patch106: Fix-realtime-scheduling-on-byt-cht.patch
-Patch107: 0001-qpaeq-fix-Qt5-mainloop-use.patch
 
 BuildRequires:  automake libtool
 BuildRequires:  gcc-c++
@@ -122,10 +61,6 @@ BuildRequires:  intltool
 BuildRequires:  pkgconfig
 BuildRequires:  doxygen
 BuildRequires:  xmltoman
-# https://bugzilla.redhat.com/show_bug.cgi?id=1518777
-%if 0%{?tcpwrap}
-BuildRequires:  tcp_wrappers-devel
-%endif
 BuildRequires:  libsndfile-devel
 BuildRequires:  alsa-lib-devel
 BuildRequires:  glib2-devel
@@ -158,8 +93,6 @@ BuildRequires:  libasyncns-devel
 %if 0%{?systemd}
 BuildRequires:  systemd-devel >= 184
 BuildRequires:  systemd
-%endif
-%if 0%{?systemd_activation}
 %{?systemd_requires}
 %endif
 BuildRequires:  dbus-devel
@@ -186,13 +119,8 @@ Enlightened Sound Daemon (ESOUND).
 %package qpaeq
 Summary:	Pulseaudio equalizer interface
 Requires: 	%{name}%{?_isa} = %{version}-%{release}
-%if 0%{?fedora}  || 0%{?rhel} > 7
 Requires:	python3-qt5
 Requires:	python3-dbus
-%else
-Requires:	python-qt5
-Requires:	dbus-python
-%endif
 %description qpaeq
 qpaeq is a equalizer interface for pulseaudio's equalizer sinks.
 
@@ -252,6 +180,12 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %description module-gconf
 GConf configuration backend for the PulseAudio sound server.
 
+%package module-gsettings
+Summary:        Gsettings support for the PulseAudio sound server
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+%description module-gsettings
+GSettings configuration backend for the PulseAudio sound server.
+
 %package libs
 Summary:        Libraries for PulseAudio clients
 License:        LGPLv2+
@@ -289,68 +223,17 @@ Obsoletes:      pulseaudio-utils < 3.0-3
 %description utils
 This package contains command line utilities for the PulseAudio sound server.
 
-%if 0%{?gdm_hooks}
-%package gdm-hooks
-Summary:        PulseAudio GDM integration
-License:        LGPLv2+
-Requires:       gdm >= 1:2.22.0
-# for the gdm user
-Requires(pre):  gdm
-
-%description gdm-hooks
-This package contains GDM integration hooks for the PulseAudio sound server.
-%endif
-
-
 %prep
 %setup -q -T -b0 -n %{name}-%{version}%{?gitrel:-%{gitrel}-g%{shortcommit}}
 
 ## upstream patches
-%patch4 -p1
-%patch9 -p1
-%patch10 -p1
-%patch15 -p1
-%patch16 -p1
-%patch18 -p1
-%patch33 -p1
-%patch35 -p1
-%patch74 -p1
-%patch84 -p1
-%patch85 -p1
-%patch90 -p1
-# skip patch, possibly regressionish, https://bugzilla.redhat.com/show_bug.cgi?id=1551270
-#patch93 -p1
-%patch96 -p1
-# python3
-%patch97 -p1
+
 ## upstreamable patches
-## per comments in the upstream bug, it would *appear* this one is no longer needed after applying patch93
-#patch100 -p1
-# rawhide-only, for now, on hadess' advice --rex
-%if 0%{?fedora}  || 0%{?rhel} > 7
-%patch101 -p1
-%patch102 -p1
-%patch103 -p1
-%patch104 -p1
-%endif
-%patch106 -p1
-%patch107 -p1
 
 %patch201 -p1 -b .autostart
-%patch202 -p1 -b .disable_flat_volumes
-#patch203 -p1 -b .affinity
-%patch204 -p1 -b .exit_idle_time
-#if 0%{?fedora} > 27
-#patch205 -p1 -b .glibc_memfd
-#endif
-%if 0%{?systemd_activation}
+%if 0%{?systemd}
 %patch206 -p1 -b .autospawn_disable
 %endif
-
-%patch207 -p1
-%patch208 -p1
-%patch209 -p1
-
 
 sed -i.no_consolekit -e \
   's/^load-module module-console-kit/#load-module module-console-kit/' \
@@ -381,9 +264,11 @@ NOCONFIGURE=1 ./bootstrap.sh
   --disable-oss-output \
   %{?enable_jack:--enable-jack}%{!?enable_jack:--disable-jack} \
   %{?enable_lirc:--enable-lirc}%{!?enable_lirc:--disable-lirc} \
-  %{?tcpwrap:--enable-tcpwrap}%{!?tcpwrap:--disable-tcpwrap} \
+  --disable-tcpwrap \
   --disable-bluez4 \
   --enable-bluez5 \
+  --enable-gconf \
+  --enable-gsettings \
 %ifarch %{arm}
   --disable-neon-opt \
 %endif
@@ -420,18 +305,6 @@ popd
 # upstream should use udev.pc
 mkdir -p $RPM_BUILD_ROOT%{_prefix}/lib/udev/rules.d
 mv -fv $RPM_BUILD_ROOT/lib/udev/rules.d/90-pulseaudio.rules $RPM_BUILD_ROOT%{_prefix}/lib/udev/rules.d
-
-%if 0%{?gdm_hooks}
-install -p -m644 -D %{SOURCE5} $RPM_BUILD_ROOT%{_localstatedir}/lib/gdm/.pulse/default.pa
-%endif
-
-# take cue from dbus and manually place wants symlink instead of
-# relying on scriptlets exclusively.  Helps handle upgrade cases
-# that standard scriptlets miss.
-%if 0%{?systemd_activation}
-mkdir %{buildroot}%{_userunitdir}/sockets.target.wants
-ln -s ../pulseaudio.socket %{buildroot}%{_userunitdir}/sockets.target.wants/pulseaudio.socket
-%endif
 
 ## unpackaged files
 # extraneous libtool crud
@@ -485,20 +358,28 @@ exit 0
 
 %post
 %{?ldconfig}
-%if 0%{?systemd_activation}
+%if 0%{?systemd}
 # unsure if we want both .socket and .service here (or only socket)
 # play it safe and do both for now -- rex
 %systemd_user_post pulseaudio.service
 %systemd_user_post pulseaudio.socket
 %endif
 
-%if 0%{?systemd_activation}
+%if 0%{?systemd}
 %preun
 %systemd_user_preun pulseaudio.service
 %systemd_user_preun pulseaudio.socket
 %endif
 
 %ldconfig_postun
+
+%if 0%{?systemd}
+%triggerun -- pulseaudio < 12.2-4
+# This is for upgrades from previous versions which had a static symlink.
+# The %%post scriptlet above only does anything on initial package installation.
+# Remove before F33.
+systemctl --no-reload preset --global pulseaudio.socket >/dev/null 2>&1 || :
+%endif
 
 %files
 %doc README
@@ -511,8 +392,8 @@ exit 0
 %if 0%{?systemd}
 %{_userunitdir}/pulseaudio.service
 %{_userunitdir}/pulseaudio.socket
-%{_userunitdir}/sockets.target.wants/pulseaudio.socket
 %endif
+%{_bindir}/pa-info
 %{_bindir}/pulseaudio
 %{_libdir}/pulseaudio/libpulsecore-%{pa_major}.so
 %dir %{_libdir}/pulse-%{pa_major}/
@@ -528,7 +409,6 @@ exit 0
 %if 0%{?with_webrtc}
 %{_libdir}/pulse-%{pa_major}/modules/libwebrtc-util.so
 %endif
-#{_libdir}/pulse-%{pa_major}/modules/module-access.so
 %{_libdir}/pulse-%{pa_major}/modules/module-allow-passthrough.so
 %{_libdir}/pulse-%{pa_major}/modules/module-alsa-sink.so
 %{_libdir}/pulse-%{pa_major}/modules/module-alsa-source.so
@@ -541,7 +421,6 @@ exit 0
 %{_libdir}/pulse-%{pa_major}/modules/module-dbus-protocol.so
 %{_libdir}/pulse-%{pa_major}/modules/module-filter-apply.so
 %{_libdir}/pulse-%{pa_major}/modules/module-filter-heuristics.so
-#{_libdir}/pulse-%{pa_major}/modules/module-flatpak.so
 %{_libdir}/pulse-%{pa_major}/modules/module-device-manager.so
 %{_libdir}/pulse-%{pa_major}/modules/module-loopback.so
 %{_libdir}/pulse-%{pa_major}/modules/module-esound-compat-spawnfd.so
@@ -585,6 +464,7 @@ exit 0
 %{_libdir}/pulse-%{pa_major}/modules/module-ladspa-sink.so
 %{_libdir}/pulse-%{pa_major}/modules/module-remap-sink.so
 %{_libdir}/pulse-%{pa_major}/modules/module-always-sink.so
+%{_libdir}/pulse-%{pa_major}/modules/module-always-source.so
 %{_libdir}/pulse-%{pa_major}/modules/module-console-kit.so
 %{_libdir}/pulse-%{pa_major}/modules/module-position-event-sounds.so
 %{_libdir}/pulse-%{pa_major}/modules/module-augment-properties.so
@@ -661,8 +541,13 @@ exit 0
 %{_libdir}/pulse-%{pa_major}/modules/module-gconf.so
 %{_libexecdir}/pulse/gconf-helper
 
-%post libs -p /sbin/ldconfig
-%postun libs -p /sbin/ldconfig
+%files module-gsettings
+%{_libdir}/pulse-%{pa_major}/modules/module-gsettings.so
+%{_libexecdir}/pulse/gsettings-helper
+%{_datadir}/GConf/gsettings/pulseaudio.convert
+%{_datadir}/glib-2.0/schemas/org.freedesktop.pulseaudio.gschema.xml
+
+%ldconfig_scriptlets libs
 
 %files libs -f %{name}.lang
 %doc README LICENSE GPL LGPL
@@ -674,8 +559,7 @@ exit 0
 %{_libdir}/pulseaudio/libpulsecommon-%{pa_major}.so
 %{_libdir}/pulseaudio/libpulsedsp.so
 
-%post libs-glib2 -p /sbin/ldconfig
-%postun libs-glib2 -p /sbin/ldconfig
+%ldconfig_scriptlets libs-glib2
 
 %files libs-glib2
 %{_libdir}/libpulse-mainloop-glib.so.0*
@@ -724,14 +608,11 @@ exit 0
 %{_mandir}/man1/pasuspender.1*
 %{_mandir}/man1/pax11publish.1*
 
-%if 0%{?gdm_hooks}
-%files gdm-hooks
-%attr(0700, gdm, gdm) %dir %{_localstatedir}/lib/gdm/.pulse
-%attr(0600, gdm, gdm) %{_localstatedir}/lib/gdm/.pulse/default.pa
-%endif
-
-
 %changelog
+* Mon May 11 2020 Wim Taymans <wtaymans@redhat.com> - 13.99.1-1
+- Update to 13.99.1
+- Resolves: rhbz#1817378
+
 * Thu Sep 12 2019 Wim Taymans <wtaymans@redhat.com> - 11.1-23
 - Add xauthority parameter to X11 modules
 - Fix compilation against newer alsa-lib
