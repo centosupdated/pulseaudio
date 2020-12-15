@@ -25,7 +25,7 @@
 Name:           pulseaudio
 Summary:        Improved Linux Sound Server
 Version:        %{pa_major}%{?pa_minor:.%{pa_minor}}
-Release:        5%{?snap:.%{snap}git%{shortcommit}}%{?dist}
+Release:        6%{?snap:.%{snap}git%{shortcommit}}%{?dist}
 License:        LGPLv2+
 URL:            http://www.freedesktop.org/wiki/Software/PulseAudio
 %if 0%{?gitrel}
@@ -59,6 +59,7 @@ Patch102: 0002-sink-source-update-the-default-sink-source-on-port-s.patch
 Patch103: 0003-improve-default-sink-source-handling.patch
 Patch104: 0004-core-device-port-check-availability-when-choosing-th.patch
 Patch105: add-dell-dock-conf.path
+Patch106: 0001-Permit-root-owned-home-directory.patch
 
 ## upstreamable patches
 
@@ -261,6 +262,7 @@ This package contains GDM integration hooks for the PulseAudio sound server.
 %patch103 -p1 -b .103
 %patch104 -p1 -b .104
 %patch105 -p1 -b .105
+%patch106 -p1 -b .106
 
 sed -i.no_consolekit -e \
   's/^load-module module-console-kit/#load-module module-console-kit/' \
@@ -601,6 +603,10 @@ exit 0
 %attr(0600, gdm, gdm) %{_localstatedir}/lib/gdm/.pulse/default.pa
 
 %changelog
+* Fri Aug 21 2020 Wim Taymans <wtaymans@redhat.com> - 10.0-6
+- Allow root owned home directory.
+- Resolves: #1856308
+
 * Tue Jan 16 2018 Wim Taymans <wtaymans@redhat.com> - 10.0-5
 - Dist the new config file for Dell dock TB16
 - Resolves: #1457385
