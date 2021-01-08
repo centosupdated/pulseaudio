@@ -1,5 +1,5 @@
-%global pa_major   13.99
-%global pa_minor   1
+%global pa_major   14.0
+#global pa_minor   0
 
 #global snap       20141103
 #global gitrel     327
@@ -110,6 +110,10 @@ Obsoletes:      padevchooser < 1.0
 Requires(pre):  shadow-utils
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 Requires:       rtkit
+
+# Virtual Provides to support swapping between PipeWire-PA and PA
+Provides:       pulseaudio-daemon
+Conflicts:      pulseaudio-daemon
 
 %description
 PulseAudio is a sound server for Linux and other Unix like operating
@@ -609,6 +613,12 @@ systemctl --no-reload preset --global pulseaudio.socket >/dev/null 2>&1 || :
 %{_mandir}/man1/pax11publish.1*
 
 %changelog
+* Thu Dec 10 2020 Wim Taymans <wtaymans@redhat.com> - 14.0-1
+- Update to 14.0
+- Add pulseaudio-daemon' Provides + Conflicts to support
+  swapping with PipeWire
+- Resolves: rhbz#1906322
+
 * Mon May 11 2020 Wim Taymans <wtaymans@redhat.com> - 13.99.1-1
 - Update to 13.99.1
 - Resolves: rhbz#1817378
