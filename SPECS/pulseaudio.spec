@@ -1,5 +1,5 @@
-%global pa_major   13.99
-%global pa_minor   1
+%global pa_major   14.0
+#global pa_minor   0
 
 #global snap       20141103
 #global gitrel     327
@@ -26,7 +26,7 @@
 Name:           pulseaudio
 Summary:        Improved Linux Sound Server
 Version:        %{pa_major}%{?pa_minor:.%{pa_minor}}
-Release:        1%{?snap:.%{snap}git%{shortcommit}}%{?dist}
+Release:        2%{?snap:.%{snap}git%{shortcommit}}%{?dist}
 License:        LGPLv2+
 URL:            http://www.freedesktop.org/wiki/Software/PulseAudio
 %if 0%{?gitrel}
@@ -110,6 +110,12 @@ Obsoletes:      padevchooser < 1.0
 Requires(pre):  shadow-utils
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 Requires:       rtkit
+
+%if 0%{?fedora}
+# Virtual Provides to support swapping between PipeWire-PA and PA
+Provides:       pulseaudio-daemon
+Conflicts:      pulseaudio-daemon
+%endif
 
 %description
 PulseAudio is a sound server for Linux and other Unix like operating
@@ -609,6 +615,16 @@ systemctl --no-reload preset --global pulseaudio.socket >/dev/null 2>&1 || :
 %{_mandir}/man1/pax11publish.1*
 
 %changelog
+* Wed Feb 03 2021 Wim Taymans <wtaymans@redhat.com> - 14.0-2
+- Add pulseaudio-daemon' Provides + Conflicts only on fedora
+- Resolves: rhbz#1924094
+
+* Thu Dec 10 2020 Wim Taymans <wtaymans@redhat.com> - 14.0-1
+- Update to 14.0
+- Add pulseaudio-daemon' Provides + Conflicts to support
+  swapping with PipeWire
+- Resolves: rhbz#1906322
+
 * Mon May 11 2020 Wim Taymans <wtaymans@redhat.com> - 13.99.1-1
 - Update to 13.99.1
 - Resolves: rhbz#1817378
