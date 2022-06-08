@@ -26,7 +26,7 @@
 Name:           pulseaudio
 Summary:        Improved Linux Sound Server
 Version:        %{pa_major}%{?pa_minor:.%{pa_minor}}
-Release:        2%{?snap:.%{snap}git%{shortcommit}}%{?dist}
+Release:        3%{?snap:.%{snap}git%{shortcommit}}%{?dist}
 License:        LGPLv2+
 URL:            http://www.freedesktop.org/wiki/Software/PulseAudio
 %if 0%{?gitrel}
@@ -50,6 +50,7 @@ Patch201: pulseaudio-autostart.patch
 Patch206: pulseaudio-11.1-autospawn_disable.patch
 
 ## upstream patches
+Patch301: 0001-alsa-card-add-dynamic-priority-bonus-base-for-alsa-p.patch
 
 BuildRequires:  automake libtool
 BuildRequires:  gcc-c++
@@ -240,6 +241,7 @@ This package contains command line utilities for the PulseAudio sound server.
 %if 0%{?systemd}
 %patch206 -p1 -b .autospawn_disable
 %endif
+%patch301 -p1 -b .301
 
 sed -i.no_consolekit -e \
   's/^load-module module-console-kit/#load-module module-console-kit/' \
@@ -615,6 +617,10 @@ systemctl --no-reload preset --global pulseaudio.socket >/dev/null 2>&1 || :
 %{_mandir}/man1/pax11publish.1*
 
 %changelog
+* Thu May 12 2022 Wim Taymans <wtaymans@redhat.com> - 14.0-3
+- Add patch for profile switching
+- Resolves: rhbz#2052011. rhbz#2073877
+
 * Wed Feb 03 2021 Wim Taymans <wtaymans@redhat.com> - 14.0-2
 - Add pulseaudio-daemon' Provides + Conflicts only on fedora
 - Resolves: rhbz#1924094
